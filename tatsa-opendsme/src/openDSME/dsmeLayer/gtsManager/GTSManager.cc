@@ -821,12 +821,16 @@ bool GTSManager::handleStartOfCFP(uint8_t superframe) {
 void GTSManager::purgeTransientSlots() {
     DSMEAllocationCounterTable& act = dsme.getMAC_PIB().macDSMEACT;
 
+    /* release the dispatcher's routine RX slot reference first so that no
+     * dangling iterator survives the removal below */
+    dsme.getMessageDispatcher().prepareTransientPurge();
+
     uint16_t purged = 0;
     bool found = true;
     while(found) {
         found = false;
         for(DSMEAllocationCounterTable::iterator it = act.begin(); it != act.end(); ++it) {
-            if(it->isTransient()) {
+            if(it->isTransient() && !dsme.getMessageDispatcher().refersToSlot(it->getSuperframeID(), it->getGTSlotID())) {
                 DSMESABSpecification spec;
                 uint8_t subBlockLengthBytes = dsme.getMAC_PIB().helper.getSubBlockLengthBytes(it->getSuperframeID());
                 spec.setSubBlockLengthBytes(subBlockLengthBytes);

@@ -82,6 +82,13 @@ public:
     bool sendInCAP(IDSMEMessage* msg);
 
 
+    /* TaTSA: called immediately before transient GTSs are purged at the
+     * multi-superframe boundary. Releases the routine RX slot reference and
+     * reports whether a TX transmission is still in flight for the given
+     * slot so that its ACT entry can be spared until the next boundary. */
+    void prepareTransientPurge();
+    bool refersToSlot(uint16_t superframeID, uint8_t gtSlotID);
+
     inline NeighborQueue<MAX_NEIGHBORS>& getNeighborQueue() {
         return neighborQueue;
     }

@@ -385,6 +385,20 @@ void MessageDispatcher::receive(IDSMEMessage* msg) {
     return;
 }
 
+void MessageDispatcher::prepareTransientPurge() {
+    DSMEAllocationCounterTable& act = this->dsme.getMAC_PIB().macDSMEACT;
+    if(this->currentACTElement != act.end() && this->currentACTElement->getDirection() == Direction::RX) {
+        /* routine release, identical to the RX handling in handlePreSlotEvent */
+        this->currentACTElement = act.end();
+    }
+}
+
+bool MessageDispatcher::refersToSlot(uint16_t superframeID, uint8_t gtSlotID) {
+    DSMEAllocationCounterTable& act = this->dsme.getMAC_PIB().macDSMEACT;
+    return this->currentACTElement != act.end() && this->currentACTElement->getSuperframeID() == superframeID &&
+           this->currentACTElement->getGTSlotID() == gtSlotID;
+}
+
 bool MessageDispatcher::handlePreSlotEvent(uint8_t nextSlot, uint8_t nextSuperframe, uint8_t nextMultiSuperframe) {
     // Prepare next slot
     // Switch to next slot channel and radio mode
