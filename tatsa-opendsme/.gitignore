@@ -1,0 +1,8 @@
+out/
+*.o
+*.d
+src/inet-dsme
+simulations/results/
+simulations/results_tatsa/
+simulations/logs/
+simulations/campaign.out
