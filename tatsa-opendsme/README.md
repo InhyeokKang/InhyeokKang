@@ -35,17 +35,28 @@ TaTSA adds two mechanisms:
    GTS-request reception ratio per beacon interval, Eqs. 8–9) and broadcasts
    the selected BE in the enhanced beacon; all nodes use it for CSMA/CA.
 
-## Headline result (20 pairs, mixed traffic, one seed)
+## Headline results (mean over 5 seeds)
 
-| metric | Legacy DSME | TaTSA |
-|---|---|---|
-| unused GTSs | 19 507 | **3 714** (−81 %) |
-| corrupted frames (collisions) | 3 859 | **806** (−79 %) |
-| packet delivery ratio | 0.996 | 0.995 |
-| transient auto-deallocations | – | 8 744 |
+20 node pairs, mixed periodic/aperiodic traffic (inter-burst mean 5 s):
 
-Full campaign results (4 network sizes × 3 schemes × 5 seeds, plus a traffic-
-intensity sweep and Q-learning convergence traces) live in `results/`.
+| metric | Legacy DSME | TPS (SOTA) | TaTSA |
+|---|---|---|---|
+| unused GTSs | 20 057 | 6 565 | **3 714** (−81 % vs legacy) |
+| collisions (corrupted frames) | 3 893 | 580 | 1 801 |
+| packet transmission ratio | 0.997 | 0.996 | 0.996 |
+| transient auto-deallocations | – | – | 7 093 |
+
+Traffic-intensity sweep (30 pairs): TaTSA keeps unused GTSs flat (≈ 6 k)
+while legacy DSME wastes 28 k–47 k slots as burstiness grows. The sweep also
+exposes TaTSA's **operating envelope**: when the aperiodic inter-burst time
+drops to ≈ 1–2 s (comparable to the 0.49 s multi-superframe, i.e. the traffic
+is effectively continuous), per-multi-superframe re-allocation churn saturates
+the CAP and delivery degrades — sporadic event traffic is the intended regime,
+and the periodic/aperiodic classification should route sustained flows to
+persistent slots.
+
+Full campaign results (4 network sizes × 3 schemes × 5 seeds, a traffic-
+intensity sweep, and Q-learning convergence traces) live in `results/`.
 
 ## Repository layout
 

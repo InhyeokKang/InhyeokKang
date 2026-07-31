@@ -1,0 +1,84 @@
+# Results Summary (for the revised manuscript)
+
+All values are means over 5 seeds. Raw per-run data: `results/csv/summary_runs.csv`;
+per-figure aggregates: `results/csv/fig_*.csv`; rendered previews:
+`results/figures/`.
+
+Setup: IEEE 802.15.4 DSME (BO 6 / MO 5 / SO 3, 16 channels), 15 m × 15 m × 3 m
+industrial space, log-normal shadowing (α 2.4, σ 6 dB), PAN coordinator at the
+room center, N transmitter–receiver pairs; even pairs send periodic CBR
+(1 pkt/s, 75 B), odd pairs send aperiodic Poisson bursts (2–5 packets,
+exponential inter-burst time). Measurement window 300 s after 90 s warm-up.
+
+## Experiment A — scalability (pairs 10→40, inter-burst mean 5 s)
+
+Unused GTSs (slot waste):
+
+| pairs | Legacy | TPS | TaTSA | TaTSA vs Legacy |
+|---|---|---|---|---|
+| 10 | 10 364 | 3 248 | 1 860 | −82 % |
+| 20 | 20 057 | 6 565 | 3 714 | −81 % |
+| 30 | 30 543 | 9 896 | 6 291 | −79 % |
+| 40 | 37 780 | 13 165 | 8 549 | −77 % |
+
+* Packet transmission ratio stays ≥ 0.995 for every scheme and size.
+* Collisions: TaTSA ≤ Legacy up to 30 pairs (Q-learning absorbs the extra
+  request contention); at 40 pairs the request volume (~11 k vs 3 k attempts)
+  exceeds what backoff adaptation can compensate on a single common CAP
+  channel and collision counts overtake legacy (33 k vs 22 k) with high
+  seed variance. TPS generates the fewest control frames overall.
+* GTS request attempts grow superlinearly for TaTSA (the cost of per-burst
+  re-allocation) — this is the contention the Q-agent is designed to manage,
+  and the motivation for reporting the attempt counts explicitly.
+* Delay: legacy's persistently held slots give the lowest mean MAC delay
+  (~270 ms); TaTSA and TPS pay ~2× for their slot efficiency (~500–650 ms).
+
+## Experiment B — aperiodic traffic intensity (30 pairs)
+
+| inter-burst mean | metric | Legacy | TPS | TaTSA |
+|---|---|---|---|---|
+| 10 s | unused GTSs | 28 237 | 8 531 | **6 535** |
+| 5 s | unused GTSs | 30 543 | 9 896 | **6 291** |
+| 2 s | unused GTSs | 38 103 | 13 538 | **6 007** |
+| 1 s | unused GTSs | 46 926 | 16 553 | **5 787** |
+| 10 s | PTR | 1.00 | 1.00 | 1.00 |
+| 5 s | PTR | 1.00 | 1.00 | 0.99 |
+| 2 s | PTR | 1.00 | 1.00 | 0.88 |
+| 1 s | PTR | 1.00 | 1.00 | 0.53 |
+
+**Operating envelope.** TaTSA's slot efficiency is insensitive to burst
+intensity (unused GTSs flat around 6 k), while the legacy waste grows with
+burstiness. However, when the inter-burst time approaches the multi-superframe
+duration (0.49 s) — i.e. the "aperiodic" flow is effectively continuous —
+per-multi-superframe re-allocation cannot be renegotiated fast enough
+(one GTS handshake per node at a time in the CAP), queues overflow, and
+delivery collapses (PTR 0.53 at 1 s). Practical recommendation: classify a
+flow as aperiodic (transient allocation) only when its event inter-arrival
+time is at least an order of magnitude larger than the multi-superframe
+duration; sustained flows should keep persistent (legacy) allocations.
+
+## Experiment C — Q-learning convergence (40 pairs, 600 s ≈ 600 BIs)
+
+* The exploration rate decays 1.0 → 0.05 within ≈ 300 beacon intervals
+  (`fig_conv_epsilon`).
+* The per-BI reward is inherently noisy (aperiodic demand varies per BI);
+  its 10-BI moving average rises during the exploration phase and then
+  stabilizes around 0.3–0.4 (`fig_conv_reward`) — the agent settles into a
+  stationary policy rather than drifting.
+* The selected BE concentrates on 2–4 with occasional excursions
+  (`fig_conv_be`); distinct seeds may settle on different BE levels,
+  reflecting the reward plateau between neighboring BE values.
+* Hyperparameters: α 0.3, γ 0.9, ε₀ 1.0, decay 0.99/BI, ε_min 0.05,
+  BE ∈ [2, 8], maxRecvCAP 20. Note: an early campaign with maxRecvCAP 8
+  saturated the Eq. 8 denominator at high densities and destabilized the
+  policy (collision storms at 40 pairs); normalizing by a realistic CAP
+  capacity is required for the reward to remain informative — worth stating
+  in the revised manuscript.
+
+## Suggested figure set for the revision
+
+* Fig. A1–A4: `fig_unused_gts__nodes`, `fig_collisions__nodes`,
+  `fig_gts_requests__nodes`, `fig_delay_ms__nodes`
+* Fig. B1–B2: `fig_unused_gts__load`, `fig_ptr__load` (operating envelope)
+* Fig. C1–C3: `fig_conv_reward`, `fig_conv_be`, `fig_conv_epsilon`
+* Optional: `fig_ap_throughput_bps__load`, `fig_dropped__load`
