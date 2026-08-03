@@ -179,9 +179,12 @@ void DSMEPlatform::initialize(int stage) {
     MacProtocolBase::initialize(stage);
 
     if(stage == INITSTAGE_LOCAL) {
-        /* 11 <= phyCurrentChannel <= 26 for 2450 MHz band DSSS */
-        channelList_t DSSS2450_channels(16);
-        for(uint8_t i = 0; i < 16; i++) {
+        /* 11 <= phyCurrentChannel <= 26 for 2450 MHz band DSSS; the number of
+         * channels available for GTS allocation is configurable to allow
+         * emulating time-only slot pools (numChannels = 1) */
+        uint8_t numChannelsPar = par("numChannels").intValue();
+        channelList_t DSSS2450_channels(numChannelsPar);
+        for(uint8_t i = 0; i < numChannelsPar; i++) {
             DSSS2450_channels[i] = 11 + i;
         }
         this->phy_pib.setDSSS2450ChannelPage(DSSS2450_channels);
