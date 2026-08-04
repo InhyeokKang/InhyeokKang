@@ -49,6 +49,7 @@ PRRTrafGen::PRRTrafGen()
 PRRTrafGen::~PRRTrafGen()
 {
     cancelAndDelete(shutdownTimer);
+    cancelAndDelete(corrTimer);
 }
 
 void PRRTrafGen::initialize(int stage)
@@ -67,6 +68,15 @@ void PRRTrafGen::initialize(int stage)
         getSimulation()->getSystemModule()->subscribe(signalName.c_str(), this);
         signalName = extractHostName(sentPkTo,this->getFullPath());
         getSimulation()->getSystemModule()->subscribe(signalName.c_str(), this);
+
+        /* correlated event triggering */
+        eventGroup = par("eventGroup");
+        eventJoinProb = par("eventJoinProb");
+        corrEventSignal = registerSignal("corrEvent");
+        if(eventGroup) {
+            corrTimer = new omnetpp::cMessage("corrTimer");
+            getSimulation()->getSystemModule()->subscribe(corrEventSignal, this);
+        }
     }
     else if (stage == inet::INITSTAGE_APPLICATION_LAYER) {
         shutdownTimer = new omnetpp::cMessage("shutdownTimer");
@@ -142,6 +152,14 @@ void PRRTrafGen::handleMessage(omnetpp::cMessage *msg)
                 scheduleNextPacket(inet::simTime());
         }
     }
+    else if (msg == corrTimer) {
+        /* join a correlated event: send one burst without re-broadcasting */
+        if (omnetpp::simTime() >= startTime && isEnabled()) {
+            inCorrSend = true;
+            sendPacket();
+            inCorrSend = false;
+        }
+    }
     else {
         IpvxTrafGen::handleMessage(msg);
     }
@@ -189,6 +207,12 @@ void PRRTrafGen::sendPacket()
             numSent += 1;
         }
     }
+
+    /* correlated event triggering: self-timed bursts announce an event */
+    if (eventGroup && !inCorrSend && omnetpp::simTime() >= startTime) {
+        emit(corrEventSignal, (long)getId());
+    }
+
 }
 
 std::string PRRTrafGen::extractHostName(const std::string& signalPrefix, const std::string& sourceName) {
@@ -262,6 +286,18 @@ void PRRTrafGen::processPacket(inet::Packet *msg)
     addRecorderAndEmit(rcvdPkFrom,rcvdPkFromSignals,sourceAddress,msg);
 
     IpvxTrafGen::processPacket(msg);
+}
+
+
+void PRRTrafGen::receiveSignal(omnetpp::cComponent *source, omnetpp::simsignal_t signalID, long l, omnetpp::cObject *details)
+{
+    if (signalID != corrEventSignal || !eventGroup || l == (long)getId()) {
+        return;
+    }
+    Enter_Method_Silent();
+    if (!corrTimer->isScheduled() && uniform(0, 1) < eventJoinProb) {
+        scheduleAt(omnetpp::simTime() + par("eventJoinJitter").doubleValue(), corrTimer);
+    }
 }
 
 } /* namespace inet_dsme */

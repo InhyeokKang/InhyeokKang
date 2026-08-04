@@ -60,7 +60,7 @@ class PRRTrafGen : public inet::IpvxTrafGen, public omnetpp::cIListener
     virtual void handleMessage(omnetpp::cMessage *msg) override;
 
     virtual void receiveSignal(omnetpp::cComponent *source, omnetpp::simsignal_t signalID, bool b, omnetpp::cObject *details) override {}
-    virtual void receiveSignal(omnetpp::cComponent *source, omnetpp::simsignal_t signalID, long l, omnetpp::cObject *details) override {}
+    virtual void receiveSignal(omnetpp::cComponent *source, omnetpp::simsignal_t signalID, long l, omnetpp::cObject *details) override;
     virtual void receiveSignal(omnetpp::cComponent *source, omnetpp::simsignal_t signalID, unsigned long l, omnetpp::cObject *details) override {}
     virtual void receiveSignal(omnetpp::cComponent *source, omnetpp::simsignal_t signalID, double d, omnetpp::cObject *details) override {}
     virtual void receiveSignal(omnetpp::cComponent *source, omnetpp::simsignal_t signalID, const omnetpp::SimTime& t, omnetpp::cObject *details) override {}
@@ -73,6 +73,15 @@ class PRRTrafGen : public inet::IpvxTrafGen, public omnetpp::cIListener
   public:
     PRRTrafGen();
     virtual ~PRRTrafGen();
+
+  protected:
+    /* correlated event triggering */
+    bool eventGroup = false;
+    double eventJoinProb = 0;
+    bool inCorrSend = false;
+    omnetpp::cMessage *corrTimer = nullptr;
+    omnetpp::simsignal_t corrEventSignal;
+
 
 private:
     std::string extractHostName(const std::string& prefix, const std::string& sourceName);

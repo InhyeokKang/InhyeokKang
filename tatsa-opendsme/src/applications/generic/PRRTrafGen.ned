@@ -34,6 +34,14 @@ simple PRRTrafGen extends IpvxTrafGen
         double coolDownDuration @unit("s") = default(10s);
         bool continueSendingDummyPackets = default(true);
         volatile int burstPackets = default(1);       
+
+        // correlated event triggering: when an event-group node fires a
+        // self-timed burst it broadcasts a corrEvent signal; every other
+        // event-group node joins the event with probability eventJoinProb
+        // after a small jitter (models correlated industrial alarms)
+        bool eventGroup = default(false);
+        double eventJoinProb = default(0);
+        volatile double eventJoinJitter @unit(s) = default(uniform(0s, 0.3s));
  
         @signal[packetSent](type=inet::Packet);
         @signal[packetReceived](type=inet::Packet);
@@ -43,6 +51,7 @@ simple PRRTrafGen extends IpvxTrafGen
         @signal[rcvdPkFrom-*](type=inet::Packet);
         @signal[sentPkTo-*](type=inet::Packet);
         @signal[pktRcvdAfterWarmup](type=inet::Packet);
+        @signal[corrEvent](type=long);
 
         @statisticTemplate[rcvdPkFrom](record=count);
         @statisticTemplate[sentPkTo](record=count);

@@ -15,6 +15,6 @@ run_one() {
     fi
 }
 export -f run_one; export INET_ROOT
-for c in Legacy-Draft TaTSA-Draft Legacy-Draft1ch TaTSA-Draft1ch; do for r in $(seq 0 23); do echo "$c $r"; done; done \
+for c in TPS-Draft1ch; do for r in $(seq 0 23); do echo "$c $r"; done; done \
   | xargs -P 4 -n 2 bash -c 'run_one "$@"' _
 echo "paper campaign finished"
