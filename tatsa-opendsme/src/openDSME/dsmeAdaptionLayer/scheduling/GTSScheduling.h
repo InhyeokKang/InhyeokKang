@@ -102,6 +102,10 @@ public:
         return 0;
     }
 
+    /* TaTSA: outcome of the last allocation negotiation (default: ignore) */
+    virtual void registerAllocationResult(GTSStatus::GTS_Status status) {
+    }
+
 protected:
     DSMEAdaptionLayer& dsmeAdaptionLayer;
 };

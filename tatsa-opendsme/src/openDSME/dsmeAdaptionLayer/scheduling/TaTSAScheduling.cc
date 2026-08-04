@@ -73,7 +73,16 @@ GTSSchedulingDecision LegacyScheduling::getNextSchedulingAction(uint16_t address
  * backlog. The slots vanish automatically at the next multi-superframe
  * boundary, so the demand is re-evaluated from the queue every time.
  */
+void TaTSAScheduling::registerAllocationResult(GTSStatus::GTS_Status status) {
+    if(status == GTSStatus::DENIED || status == GTSStatus::NO_DATA || status == GTSStatus::NO_ACK ||
+       status == GTSStatus::CHANNEL_ACCESS_FAILURE) {
+        this->retryHoldoff = true;
+    }
+}
+
 void TaTSAScheduling::multisuperframeEvent() {
+    this->retryHoldoff = false;
+
     if(!this->aperiodic) {
         LegacyScheduling::multisuperframeEvent();
         return;
@@ -87,6 +96,10 @@ void TaTSAScheduling::multisuperframeEvent() {
 }
 
 GTSSchedulingDecision TaTSAScheduling::getNextSchedulingAction(uint16_t address) {
+    if(this->retryHoldoff) {
+        return NO_SCHEDULING_ACTION;
+    }
+
     if(!this->aperiodic) {
         return LegacyScheduling::getNextSchedulingAction(address);
     }

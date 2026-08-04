@@ -357,6 +357,7 @@ void GTSHelper::handleDSME_GTS_confirm(mlme_sap::DSME_GTS_confirm_parameters& pa
     if(params.managementType == ManagementType::ALLOCATION) {
         gtsConfirmPending = false;
         LOG_DEBUG("gtsConfirmPending = false");
+        this->gtsScheduling->registerAllocationResult(params.status); /* TaTSA */
         if(params.status == GTSStatus::SUCCESS) {
             this->dsmeAdaptionLayer.getMessageHelper().sendRetryBuffer();
         }

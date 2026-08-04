@@ -55,6 +55,7 @@ public:
 
     virtual void multisuperframeEvent() override;
     virtual GTSSchedulingDecision getNextSchedulingAction(uint16_t address) override;
+    virtual void registerAllocationResult(GTSStatus::GTS_Status status) override;
 
     void setAperiodic(bool aperiodic) {
         this->aperiodic = aperiodic;
@@ -62,6 +63,11 @@ public:
 
 private:
     bool aperiodic{false};
+
+    /* transient slots are only released at multi-superframe boundaries, so
+     * after a failed negotiation further attempts within the same
+     * multi-superframe cannot succeed - gate them until the next boundary */
+    bool retryHoldoff{false};
 };
 
 } /* namespace dsme */
