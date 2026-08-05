@@ -153,3 +153,34 @@ any scheduler, and worth one sentence in the revised limitations text.
 every reviewer request (probabilistic channel, 3-D space, SOTA baseline)
 while preserving the manuscript's frame structure, traffic model, and
 topology logic.
+
+### Experiment R sweep — scalability 10 -> 40 pairs (5 seeds per point)
+
+Configs `*-RevN` / `*-RevN2` (`results/csv/rev_sweep_summary.csv`, figures
+`fig_rev_<metric>__pairs`). The 20-pair point reproduces the headline runs
+exactly (same seeds), confirming reproducibility.
+
+| pairs | regime | outcome |
+|---|---|---|
+| 10 | abundant (pool >= demand) | all schemes PTR 1.00; TaTSA holds 14-21x fewer allocated-idle GTSs (126 vs 1825/2687); its extra signaling (657 requests/300 s) is negligible in an uncontended CAP |
+| 15 | edge of scarcity | TaTSA best on 6/7: delay 0.92 s vs 2.3/3.0 s, PTR 1.00, unused 74 vs ~1900, fewest collisions; requests above TPS only |
+| 20 | scarce but feasible (headline) | TaTSA best on 6/7, tied with TPS on requests |
+| 25 | onset of saturation | crossover: TPS takes PTR/delay/drops; TaTSA keeps unused, collisions (-45%), requests (-32%) |
+| 30-40 | deep saturation | TPS delivery-dominant; TaTSA still ~2x fewer collisions and 2-4x fewer requests |
+
+Recommended presentation: **10-20 pairs as the primary sweep** (the
+scarcity window TaTSA targets), 25-40 as the operating-envelope / limit
+analysis with the honest statement that persistent predictive allocation
+(TPS) wins delivery once time-shared demand exceeds the pool, while TaTSA
+remains the most economical in slots, collisions, and signaling throughout.
+
+### Experiment R convergence — Q-learning in the headline environment
+
+Config `TaTSA-RevConv` (690 s ~ 600 BIs, 5 seeds;
+`results/csv/rev_convergence_vectors.csv`, figures `fig_rev_conv_*`).
+Epsilon decays 1.0 -> 0.05 (0.40 at the 90 s measurement start); the
+reward moving average stabilizes at 0.35-0.40; the learned BE
+concentrates on 4-6 (mode 5, 52%). Note the contrast with the 16-channel
+campaign (BE 2-4): with a single channel and 20 pairs the CAP is more
+contended, so the agent learns a larger backoff - exactly the adaptive
+behavior Section 3.4 claims.

@@ -103,18 +103,18 @@ def save(fig, name):
     print("wrote", name)
 
 
-def plot_convergence():
+def plot_convergence(csv_name="convergence_vectors.csv", prefix="fig_conv"):
     """Q-learning convergence figures from the exported vector CSV."""
-    path = os.path.join(CSV_DIR, "convergence_vectors.csv")
+    path = os.path.join(CSV_DIR, csv_name)
     if not os.path.exists(path):
-        print("no convergence_vectors.csv - skipping convergence figures")
+        print(f"no {csv_name} - skipping convergence figures")
         return
     df = pd.read_csv(path)
 
     specs = [
-        ("tatsaReward", "fig_conv_reward", "Reward per beacon interval", True),
-        ("tatsaBE", "fig_conv_be", "Selected backoff exponent (BE)", False),
-        ("tatsaEpsilon", "fig_conv_epsilon", "Exploration rate epsilon", False),
+        ("tatsaReward", f"{prefix}_reward", "Reward per beacon interval", True),
+        ("tatsaBE", f"{prefix}_be", "Selected backoff exponent (BE)", False),
+        ("tatsaEpsilon", f"{prefix}_epsilon", "Exploration rate epsilon", False),
     ]
     color = "#009E73"
     for vec, name, ylabel, smooth in specs:
@@ -146,6 +146,7 @@ def main():
         for metric in METRIC_LABELS:
             plot_metric(metric, sweep)
     plot_convergence()
+    plot_convergence("rev_convergence_vectors.csv", "fig_rev_conv")
 
 
 if __name__ == "__main__":

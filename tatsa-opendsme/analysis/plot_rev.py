@@ -62,8 +62,15 @@ def save(fig, name):
     print("wrote", name)
 
 
-def main():
-    df = pd.read_csv(CSV)
+SWEEP_CSV = os.path.join(os.path.dirname(CSV), "rev_sweep_summary.csv")
+SWEEP_STYLE = {  # marker / line style matching plot_figures.py
+    "Legacy": ("o", "--"),
+    "TPS": ("s", "-."),
+    "TaTSA": ("^", "-"),
+}
+
+
+def plot_bars(df):
     for metric, (label, scale) in METRICS.items():
         fig, ax = plt.subplots(figsize=(4.6, 3.6))
         for i, (key, legend, color) in enumerate(SCHEMES):
@@ -77,6 +84,46 @@ def main():
         ax.grid(axis="y", linestyle=":", linewidth=0.6, alpha=0.7)
         ax.set_axisbelow(True)
         save(fig, f"fig_rev_{metric}")
+
+
+def plot_sweep(df):
+    """Line plots over the number of pairs; also writes, per metric, a
+    fig_rev_<metric>__pairs.csv in the aggregate.py wide format so the
+    MATLAB pipeline (tatsa_plot_metric.m) can consume it unchanged."""
+    csv_dir = os.path.dirname(SWEEP_CSV)
+    for metric, (label, scale) in METRICS.items():
+        mean = df.pivot_table(index="pairs", columns="scheme", values=metric,
+                              aggfunc="mean") * scale
+        std = df.pivot_table(index="pairs", columns="scheme", values=metric,
+                             aggfunc="std") * scale
+        wide = pd.DataFrame({"pairs": mean.index})
+        for key, _, _ in SCHEMES:
+            wide[f"{key}_mean"] = mean[key].values
+        for key, _, _ in SCHEMES:
+            wide[f"{key}_std"] = std[key].values
+        wide.to_csv(os.path.join(csv_dir, f"fig_rev_{metric}__pairs.csv"),
+                    index=False)
+
+        fig, ax = plt.subplots(figsize=(4.8, 3.6))
+        for key, legend, color in SCHEMES:
+            marker, ls = SWEEP_STYLE[key]
+            ax.errorbar(mean.index, mean[key], yerr=std[key], color=color,
+                        marker=marker, linestyle=ls, linewidth=1.4,
+                        markersize=6, capsize=3, label=legend)
+        ax.set_xlabel("Number of node pairs")
+        ax.set_ylabel(label)
+        ax.set_xticks(mean.index)
+        ax.grid(True, linestyle=":", linewidth=0.6, alpha=0.7)
+        ax.legend(fontsize=9)
+        save(fig, f"fig_rev_{metric}__pairs")
+
+
+def main():
+    plot_bars(pd.read_csv(CSV))
+    if os.path.exists(SWEEP_CSV):
+        plot_sweep(pd.read_csv(SWEEP_CSV))
+    else:
+        print(f"no {SWEEP_CSV} - skipping sweep figures")
 
 
 if __name__ == "__main__":

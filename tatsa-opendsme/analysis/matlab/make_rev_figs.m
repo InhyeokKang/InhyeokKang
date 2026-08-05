@@ -53,3 +53,21 @@ for m = 1:size(metrics, 1)
     close(fig);
     fprintf('wrote %s.fig\n', base);
 end
+
+% scalability sweep over the number of pairs (10..40) - reuses the shared
+% line-plot helper on the wide CSVs written by analysis/plot_rev.py
+csvDir = fullfile('..', '..', 'results', 'csv');
+for m = 1:size(metrics, 1)
+    csvFile = fullfile(csvDir, sprintf('fig_rev_%s__pairs.csv', metrics{m, 1}));
+    if ~exist(csvFile, 'file')
+        fprintf('skip (missing): %s\n', csvFile);
+        continue
+    end
+    fig = tatsa_plot_metric(csvFile, 'Number of node pairs', metrics{m, 2});
+    base = fullfile(outDir, sprintf('fig_rev_%s__pairs', metrics{m, 1}));
+    savefig(fig, [base '.fig']);
+    exportgraphics(fig, [base '.pdf'], 'ContentType', 'vector');
+    exportgraphics(fig, [base '.png'], 'Resolution', 300);
+    close(fig);
+    fprintf('wrote %s.fig\n', base);
+end
