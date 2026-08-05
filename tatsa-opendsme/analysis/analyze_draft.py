@@ -88,7 +88,8 @@ def extract(path):
     return {
         "config": config,
         "scheme": config.split("-")[0],
-        "variant": "1ch" if "1ch" in config else "16ch",
+        "variant": ("rev-3d-shadow-1ch" if "Rev" in config
+                    else "1ch" if "1ch" in config else "16ch"),
         "pairs": (int(attrs.get("N", 0)) - 1) // 2,
         "P": float(attrs.get("P", 0)),
         "rep": int(attrs.get("repetition", 0)),
@@ -105,12 +106,13 @@ def extract(path):
 
 def main():
     rdir = sys.argv[1] if len(sys.argv) > 1 else "results_tatsa"
-    files = sorted(glob.glob(f"{rdir}/*Draft*.sca"))
+    pattern = sys.argv[2] if len(sys.argv) > 2 else "*Draft*"
+    files = sorted(glob.glob(f"{rdir}/{pattern}.sca"))
     if not files:
-        sys.exit("no Draft .sca files found")
+        sys.exit(f"no {pattern} .sca files found")
     df = pd.DataFrame([extract(f) for f in files])
     pd.set_option("display.width", 220)
-    for variant in ("16ch", "1ch"):
+    for variant in ("16ch", "1ch", "rev-3d-shadow-1ch"):
         sub = df[df.variant == variant]
         if sub.empty:
             continue

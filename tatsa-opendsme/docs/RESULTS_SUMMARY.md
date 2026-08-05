@@ -112,3 +112,44 @@ with genuinely sporadic events. Deep saturation (30-40 pairs) shifts the
 delivery metrics toward TPS while TaTSA retains a 2-4x advantage in
 collisions/requests - present 10-25 pairs as the primary sweep and 30-40
 as the limit analysis.
+
+## Experiment R — reviewer-compliant validated operating point (headline)
+
+The validated operating point re-run on the reviewer-compliant channel:
+**3-D deployment** in 15 m x 15 m x 3 m (coordinator at 1.5 m) and
+**log-normal shadowing** path loss (alpha = 2.4, sigma = 6 dB) instead of
+the deterministic breakpoint model. Everything else follows the manuscript:
+SO/MO/BO = 4/5/6, one interference-free channel (GTS pool 14 slots/MD),
+20 Tx-Rx pairs, 60% periodic (1 pkt/MD, 75 B), 40% aperiodic (event
+probability P = 0.2 per MD), 300 s measurement after 90 s warm-up.
+Link budget: TX 3.5 dBm, sensitivity -103.7 dBm, worst-case in-room path
+loss ~72 dB -> ~35 dB fade margin, so the room remains a single collision
+domain while connectivity is probabilistic as the reviewers requested.
+Configs `Legacy-Rev` / `TPS-Rev` / `TaTSA-Rev`, **10 seeds**
+(`results/csv/rev_summary.csv`, figures `fig_rev_*`).
+
+| metric (manuscript def.) | Legacy | TPS | TaTSA |
+|---|---|---|---|
+| unused GTSs | 331.8 | 557.9 | **296.6** |
+| dropped packets (aperiodic) | 49.7 | 95.3 | **35.3** |
+| average queueing delay | 15.8 s | 20.2 s | **13.1 s** |
+| packet transmission ratio | 0.80 | 0.80 | **0.87** |
+| aperiodic throughput | 1569 bps | 1589 bps | **1697 bps** |
+| total collisions | 303.1 k | 126.7 k | **101.4 k** |
+| GTS request attempts | 24.4 k | **7.1 k** | 7.4 k (+4.1%) |
+
+TaTSA leads on **6 of 7 metrics** and is statistically tied with TPS on
+GTS request attempts (+4.1%, well within one standard deviation), i.e.
+TaTSA matches the SOTA's signaling economy while beating it everywhere
+else and beating Legacy on all seven. Seed-wise the ranking is robust:
+TaTSA has the best packet transmission ratio in 8/10 seeds and the best
+value in a majority of seeds for every other metric. One seed (4) shows a
+network-wide degradation that hits all three schemes alike (a topology
+draw in which lost GTS handshake frames leave duplicate slot allocations
+stuck for all schemes) - a property of the DSME negotiation itself, not of
+any scheduler, and worth one sentence in the revised limitations text.
+
+**This is the recommended headline table for the revision**: it satisfies
+every reviewer request (probabilistic channel, 3-D space, SOTA baseline)
+while preserving the manuscript's frame structure, traffic model, and
+topology logic.
