@@ -312,17 +312,18 @@ function iconRepeat(gr, cx, cy, size, c, bg, one) {
 function iconSpeaker(gr, cx, cy, size, c, bg, waves) {
     var b = size * 0.5;
     gr.SetSmoothingMode(2);
+    if (waves > 0) {
+        var lw = Math.max(1, size * 0.07);
+        for (var i = 0; i < waves; i++) {
+            var r = b * (0.5 + i * 0.42);
+            gr.DrawEllipse(cx - b * 0.05 - r, cy - r, r * 2, r * 2, lw, c);
+        }
+        // keep only the right half of each ring, then draw the cone over the seam
+        gr.FillSolidRect(cx - size, cy - size, size + b * 0.05, size * 2, bg);
+    }
     gr.FillSolidRect(cx - b * 0.85, cy - b * 0.28, b * 0.35, b * 0.56, c);
     gr.FillPolygon(c, 0, [cx - b * 0.5, cy - b * 0.28, cx - b * 0.02, cy - b * 0.72,
                           cx - b * 0.02, cy + b * 0.72, cx - b * 0.5, cy + b * 0.28]);
-    if (waves <= 0) return;
-    var lw = Math.max(1, size * 0.07);
-    for (var i = 0; i < waves; i++) {
-        var r = b * (0.5 + i * 0.42);
-        gr.DrawEllipse(cx - b * 0.05 - r, cy - r, r * 2, r * 2, lw, c);
-    }
-    // hide the left half of the rings
-    gr.FillSolidRect(cx - size, cy - size, size + b * 0.02, size * 2, bg);
 }
 
 function iconEq(gr, x, y, w, h, c, phase, animated) {
@@ -515,7 +516,7 @@ Player.prototype.layout = function (W, H) {
 Player.prototype.layoutFull = function (W, H) {
     var pad = px(22);
     var big = px(52), small = px(34), gap = px(14);
-    var blockH = px(26) + px(20) + px(10) + px(24) + px(12) + big + px(10) + px(24);
+    var blockH = px(20 + 26 + 20 + 12 + 30 + 16 + 12) + big + pad;
 
     this.showOrder = W > px(230);
 
@@ -592,7 +593,13 @@ Player.prototype.layoutBar = function (W, H) {
 
     var ar = Math.max(0, ch - px(10));
     this.rcArt = { x: cx + px(5), y: pad + px(5), w: ar, h: ar };
-    this.rcSeek = { x: cx + px(30), y: pad + ch - px(9), w: Math.max(0, cw - px(60)), h: px(3) };
+
+    var tx = cx + px(5) + ar + px(10);
+    var tw = Math.max(px(40), cx + cw - px(10) - tx);
+    this.cardText = { x: tx, w: tw };
+    this.cardTitleY = pad + Math.max(px(3), (ch - px(12) - px(32)) / 2);
+    this.cardArtistY = this.cardTitleY + px(17);
+    this.rcSeek = { x: tx + px(34), y: pad + ch - px(10), w: Math.max(0, tw - px(70)), h: px(3) };
 };
 
 Player.prototype.seekRatio = function () {
@@ -705,25 +712,25 @@ Player.prototype.paintBar = function (gr) {
         }
     }
 
-    var tx = rc.x + rc.w + px(9);
-    var tw = c.x + c.w - px(9) - tx;
+    var tx = this.cardText.x, tw = this.cardText.w;
     var title = playing ? evalTf(tf.title, this.metadb) : '재생 중인 항목 없음';
     var artist = playing ? evalTf(tf.artist, this.metadb) : '';
     var album = playing ? evalTf(tf.album, this.metadb) : '';
     var sub = artist + (album && artist ? ' — ' + album : album);
     var flags = DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS;
-    drawText(gr, title, fonts.title, colours.text, tx, c.y + px(5), tw, px(17), flags);
-    drawText(gr, sub, fonts.small, colours.sub, tx, c.y + px(20), tw, px(15), flags);
+    drawText(gr, title, fonts.title, colours.text, tx, this.cardTitleY, tw, px(17), flags);
+    drawText(gr, sub, fonts.small, colours.sub, tx, this.cardArtistY, tw, px(15), flags);
 
     var ratio = this.seekRatio(), len = 0;
     try { len = fb.PlaybackLength; } catch (e) {}
     this.drawSlider(gr, this.rcSeek, ratio, this.hover === 'seek' || this.dragSeek, ACCENT);
     if (len > 0) {
         drawText(gr, fmtTime(ratio * len), fonts.tiny, colours.sub,
-            c.x + px(5), this.rcSeek.y - px(6), px(24), px(14), DT_RIGHT | DT_SINGLELINE | DT_NOPREFIX);
+            this.rcSeek.x - px(33), this.rcSeek.y - px(6), px(30), px(14),
+            DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         drawText(gr, '-' + fmtTime(len - ratio * len), fonts.tiny, colours.sub,
-            this.rcSeek.x + this.rcSeek.w + px(2), this.rcSeek.y - px(6), px(28), px(14),
-            DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
+            this.rcSeek.x + this.rcSeek.w + px(4), this.rcSeek.y - px(6), px(32), px(14),
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     }
 };
 
