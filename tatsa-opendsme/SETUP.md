@@ -38,9 +38,14 @@ make MODE=release -j$(nproc)
 
 ```bash
 cd simulations
-# adjust the two absolute paths at the top of runcampaign.sh, then:
+# headline experiment R (3-D, shadowing, 1 channel) - recommended:
+OMNETPP_ROOT=<path-to-omnetpp-5.7> INET_ROOT=<path-to-inet> ./runrev.sh $(nproc)
+# earlier 16-channel campaign (adjust the two paths at the top first):
 ./runcampaign.sh $(nproc)
 ```
+
+Every parameter value, the experiment catalogue and the full
+aggregation/plotting commands are recorded in `docs/SIMULATION_SETUP.md`.
 
 ## 5. Analysis
 

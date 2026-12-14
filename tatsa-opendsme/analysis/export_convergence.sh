@@ -2,18 +2,20 @@
 # Export the Q-learning trajectory vectors (reward / BE / epsilon) of the
 # TaTSA-Convergence runs to results/csv/convergence_vectors.csv.
 #
-# Usage: ./export_convergence.sh [results_dir] [out_csv]
+# Usage: ./export_convergence.sh [results_dir] [out_csv] [config_prefix]
+#   config_prefix defaults to TaTSA-Convergence (use TaTSA-RevConv for experiment R)
 set -eu
 
 RESULTS=${1:-../simulations/results_tatsa}
 OUT=${2:-../results/csv/convergence_vectors.csv}
+PREFIX=${3:-TaTSA-Convergence}
 mkdir -p "$(dirname "$OUT")"
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 echo "run,vector,time,value" > "$OUT"
-for vec in "$RESULTS"/TaTSA-Convergence-*.vec; do
+for vec in "$RESULTS"/"$PREFIX"-*.vec; do
     [ -f "$vec" ] || continue
     run=$(basename "$vec" .vec)
     scavetool export -f 'name(tatsaBE:vector) OR name(tatsaReward:vector) OR name(tatsaEpsilon:vector)' \
