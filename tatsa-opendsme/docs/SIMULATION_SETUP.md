@@ -88,7 +88,7 @@ Build steps: see `SETUP.md`.
 | macDSMEGTSExpirationTime | 7 (MDs) |
 | macResponseWaitTime | 32 |
 | GTS handshake | Request / Response / Notify in the CAP, 1 slot per handshake |
-| queues (`dsme_settings.h`) | upper-layer 12 (drop newest), CAP 8, GTS total 22 |
+| queues (`dsme_settings.h`) | no-GTS retry buffer 12 (drops oldest, not counted as "dropped"), CAP 8, GTS queue 22 total (drops newest, counted as "dropped") |
 | MAX_NEIGHBORS | 100 (raised from stock for large topologies) |
 
 ### 3.4 Schemes
