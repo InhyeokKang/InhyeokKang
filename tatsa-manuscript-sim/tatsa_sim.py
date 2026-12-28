@@ -80,8 +80,6 @@ DEFAULTS = dict(
     max_recv_cap=4,                  # TaTSA maxRecvCAP (Eq. 8)
     iaba_gain=2.0,                   # I-ABA: CW = 2^macMinBE * (1 + gain * p_coll)
     iaba_ewma=0.2,                   # I-ABA: EWMA factor of the collision probability
-    pnql_cost=1.0,                   # per-node QL: delay cost of the selected window in the reward
-    pnql_q0=0.1,                     # per-node QL: initial Q of BE = 3 (start from the standard)
     idsme_window_md=8,               # i-DSME: rate observed over the last 8 MDs
     streame_ewma=0.3,                # STREAM-E: EWMA factor of the per-MD demand
 )
@@ -204,9 +202,7 @@ class Sim:
 
         # backoff-scheme state
         self.iaba_p = np.zeros(n)
-        self.pn_q = np.zeros((n, 3, 6))
-        self.pn_q[:, :, 0] = p["pnql_q0"]              # every node starts from the standard macMinBE
-        self.pn_s = np.zeros(n, dtype=int)
+        self.pn_q = np.zeros((n, p["max_csma_backoffs"] + 1, 2 ** p["max_be"]))
         self.pn_last = {}
         self.tq = np.zeros((6, 3))
         self.t_be = p["min_be"]
@@ -297,18 +293,41 @@ class Sim:
             return float(self.t_be)
         if self.backoff == "iaba":
             return p["min_be"] + math.log2(1.0 + p["iaba_gain"] * self.iaba_p[owner])
-        # per-node Q-learning: epsilon-greedy over BE 3..8 in the locally observed state
-        s = self.pn_s[owner]
-        if self.rng.random() < p["q_eps"]:
-            a = int(self.rng.integers(6))
-        else:
-            row = self.pn_q[owner, s]
-            a = int(self.rng.choice(np.flatnonzero(row == row.max())))
-        self.pn_last[owner] = (s, a)
-        return float(3 + a)
+        return float(p["min_be"])      # per-node QL keeps the standard window, see pick_counter
 
     def backoff_draw(self, be):
         return int(self.rng.integers(max(1, int(round(2.0 ** be)))))
+
+    # ---- per-node Q-learning (Zheng et al., 2023), as described in the manuscript:
+    #      each node selects its backoff counter within its contention window from a Q-table
+    #      learned over the locally observed channel state.
+    #      state  = number of busy CCAs observed in the current access attempt (NB = 0..4)
+    #      action = backoff counter c in [0, 2^BE - 1] of the current window (standard BE)
+    #      reward = +1 frame acknowledged, -1 collision / failure, 0 busy CCA (next state NB+1)
+    def pick_counter(self, f):
+        k = f.owner
+        w = max(1, int(round(2.0 ** f.be)))
+        s = min(f.nb, self.p["max_csma_backoffs"])
+        if self.rng.random() < self.p["q_eps"]:
+            c = int(self.rng.integers(w))
+        else:
+            row = self.pn_q[k, s, :w]
+            c = int(self.rng.choice(np.flatnonzero(row == row.max())))
+        self.pn_last[k] = (s, c)
+        return c
+
+    def pn_update(self, k, r, s2=None, w2=None):
+        if k not in self.pn_last:
+            return
+        s, c = self.pn_last.pop(k)
+        target = r if s2 is None else r + self.p["q_gamma"] * self.pn_q[k, s2, :w2].max()
+        self.pn_q[k, s, c] += self.p["q_alpha"] * (target - self.pn_q[k, s, c])
+
+    def draw(self, f):
+        """backoff counter for the frame's current window"""
+        if self.backoff == "pnql" and f.owner >= 0 and f.kind == "req":
+            return self.pick_counter(f)
+        return self.backoff_draw(f.be)
 
     def learn(self, k, outcome):
         """local feedback of a request transmission: 'ok', 'coll', 'fail'"""
@@ -316,21 +335,19 @@ class Sim:
         if self.backoff == "iaba":
             c = 1.0 if outcome == "coll" else 0.0
             self.iaba_p[k] = (1 - p["iaba_ewma"]) * self.iaba_p[k] + p["iaba_ewma"] * c
-        elif self.backoff == "pnql" and k in self.pn_last:
-            s, a = self.pn_last.pop(k)
-            s2 = {"ok": 0, "coll": 1, "fail": 2}[outcome]
-            # own outcome minus own waiting cost: the node does not see the contention it adds
-            r = (1.0 - p["pnql_cost"] * a / 5.0) if outcome == "ok" else -1.0
-            self.pn_q[k, s, a] += p["q_alpha"] * (r + p["q_gamma"] * self.pn_q[k, s2].max() - self.pn_q[k, s, a])
-            self.pn_s[k] = s2
+        elif self.backoff == "pnql":
+            self.pn_update(k, 1.0 if outcome == "ok" else -1.0)
 
     # ---------------- CSMA ------------------------------------------------------------------------
     def start_csma(self, f, now):
         be0 = self.initial_be(f.owner)
         f.be, f.nb = be0, 0
-        f.rem = self.backoff_draw(be0)
+        f.rem = self.draw(f)
         self.active[f.owner] = f
         if f.owner >= 0 and f.kind == "req" and f.retries == 0 and self.meas(now):
+            if self.backoff == "pnql":
+                # equivalent initial BE: window [0, 2c+1] whose mean equals the chosen counter
+                be0 = 1.0 + math.log2(f.rem + 1)
             self._md_be.append(be0)
 
     def activate(self, now):
@@ -406,7 +423,9 @@ class Sim:
                     if f.nb > p["max_csma_backoffs"]:
                         self.fail_frame(f, now, "cafail")
                     else:
-                        f.rem = self.backoff_draw(f.be)
+                        if self.backoff == "pnql" and f.owner >= 0 and f.kind == "req":
+                            self.pn_update(f.owner, 0.0, f.nb, int(round(2.0 ** f.be)))
+                        f.rem = self.draw(f)
                     continue
                 s = now + 2
                 e = s + f.length
