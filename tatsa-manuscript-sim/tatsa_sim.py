@@ -78,6 +78,9 @@ DEFAULTS = dict(
     frames_per_gts=1,                # one data frame per GTS
     max_data_tries=4,                # 1 + macMaxFrameRetries for data frames in GTSs
     max_recv_cap=4,                  # TaTSA maxRecvCAP (Eq. 8)
+    tatsa_release="boundary",        # TaTSA temporary GTS release rule:
+                                     #   "boundary": removed at the start of the next MD, used or not
+                                     #   "idle1":    removed at the end of an MD in which it was not used
     iaba_gain=2.0,                   # I-ABA: CW = 2^macMinBE * (1 + gain * p_coll)
     iaba_ewma=0.2,                   # I-ABA: EWMA factor of the collision probability
     idsme_window_md=8,               # i-DSME: rate observed over the last 8 MDs
@@ -643,9 +646,11 @@ class Sim:
     def start_of_md(self, md):
         now = md * MD_U
         if self.alloc == "tatsa":
-            for k in self.aper:                              # used or not: removed at the MD boundary
+            idle_rule = self.p["tatsa_release"] == "idle1"
+            for k in self.aper:
                 for g in [g for g in self.gts[k] if g.temp]:
-                    self.release(k, g)
+                    if not idle_rule or g.idle >= 1:
+                        self.release(k, g)
         for k in self.aper:
             if self.hs[k] in ("wait", "list") and now >= self.hs_deadline[k]:
                 self.hs[k] = None
